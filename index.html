@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List — Allan M. Chingombe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --navy: #0a1628; --navy-mid: #112240; --gold: #c9a84c; --gold-light: #e8c97e; --cream: #faf8f3; }
+    body { font-family: 'DM Sans', sans-serif; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .card { background: var(--cream); border-radius: 16px; padding: 2.5rem; width: 100%; max-width: 500px; box-shadow: 0 30px 80px rgba(0,0,0,0.4); }
+    .card-header { text-align: center; margin-bottom: 2rem; }
+    .icon { font-size: 3rem; display: block; margin-bottom: 0.75rem; }
+    h1 { font-family: 'Playfair Display', serif; font-size: 1.7rem; color: var(--navy); margin-bottom: 0.4rem; }
+    .subtitle { font-size: 0.9rem; color: #64748b; }
+    .add-row { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; }
+    .add-row input { flex: 1; padding: 0.85rem 1rem; border: 2px solid #e2e8f0; border-radius: 8px; font-family: inherit; font-size: 0.95rem; color: var(--navy); transition: border-color 0.2s; }
+    .add-row input:focus { outline: none; border-color: var(--gold); }
+    .add-row button { padding: 0.85rem 1.2rem; background: var(--navy); color: white; border: none; border-radius: 8px; font-size: 1.2rem; cursor: pointer; transition: background 0.2s, transform 0.15s; flex-shrink: 0; }
+    .add-row button:hover { background: #1d3461; transform: translateY(-1px); }
+    .filters { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .filter-btn { flex: 1; padding: 0.5rem; border: 2px solid #e2e8f0; background: white; border-radius: 8px; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: #64748b; transition: all 0.2s; }
+    .filter-btn.active { background: var(--navy); border-color: var(--navy); color: white; }
+    .todo-list { list-style: none; min-height: 160px; }
+    .todo-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 0.75rem; border-radius: 8px; margin-bottom: 0.5rem; background: white; box-shadow: 0 1px 4px rgba(0,0,0,0.06); transition: opacity 0.2s; }
+    .todo-item.done { opacity: 0.5; }
+    .todo-item.done .todo-text { text-decoration: line-through; color: #94a3b8; }
+    .check-btn { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; background: white; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; transition: all 0.2s; }
+    .todo-item.done .check-btn { background: #22c55e; border-color: #22c55e; color: white; }
+    .todo-text { flex: 1; font-size: 0.95rem; color: var(--navy); }
+    .del-btn { background: none; border: none; cursor: pointer; font-size: 1rem; color: #cbd5e1; transition: color 0.2s; padding: 0.2rem; }
+    .del-btn:hover { color: #ef4444; }
+    .empty { text-align: center; padding: 2rem; color: #94a3b8; font-size: 0.9rem; }
+    .stats { display: flex; justify-content: space-between; align-items: center; margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid #e2e8f0; font-size: 0.82rem; color: #64748b; }
+    .clear-btn { background: none; border: none; cursor: pointer; color: #ef4444; font-size: 0.82rem; font-weight: 600; font-family: inherit; }
+    .clear-btn:hover { text-decoration: underline; }
+    footer { text-align: center; margin-top: 1.5rem; font-size: 0.78rem; color: rgba(255,255,255,0.35); }
+    footer a { color: var(--gold-light); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <span class="icon">✅</span>
+        <h1>To-Do List</h1>
+        <p class="subtitle">Stay organised, get things done</p>
+      </div>
+      <div class="add-row">
+        <input type="text" id="task-input" placeholder="Add a new task…" maxlength="100">
+        <button id="add-btn" title="Add task">＋</button>
+      </div>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="active">Active</button>
+        <button class="filter-btn" data-filter="done">Completed</button>
+      </div>
+      <ul class="todo-list" id="todo-list"></ul>
+      <div class="stats">
+        <span id="stats-text">0 tasks</span>
+        <button class="clear-btn" id="clear-btn">Clear completed</button>
+      </div>
+    </div>
+    <footer>Built by <a href="../index.html">Allan M. Chingombe</a> &middot; <a href="https://github.com/Dawg-amc" target="_blank">GitHub</a></footer>
+  </div>
+  <script>
+    let tasks = [];
+    let filter = 'all';
+    const list = document.getElementById('todo-list');
+    const input = document.getElementById('task-input');
+    const statsText = document.getElementById('stats-text');
+
+    function render() {
+      const visible = tasks.filter(t => filter === 'all' ? true : filter === 'done' ? t.done : !t.done);
+      list.innerHTML = '';
+      if (visible.length === 0) {
+        list.innerHTML = '<li class="empty">No tasks here — ' + (filter === 'all' ? 'add one above!' : 'nothing to show.') + '</li>';
+      } else {
+        visible.forEach(task => {
+          const li = document.createElement('li');
+          li.className = 'todo-item' + (task.done ? ' done' : '');
+          li.innerHTML = `
+            <button class="check-btn" data-id="${task.id}">${task.done ? '✓' : ''}</button>
+            <span class="todo-text">${escHtml(task.text)}</span>
+            <button class="del-btn" data-id="${task.id}" title="Delete">🗑</button>
+          `;
+          list.appendChild(li);
+        });
+      }
+      const total = tasks.length;
+      const done  = tasks.filter(t => t.done).length;
+      statsText.textContent = `${total - done} remaining · ${done} done`;
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function addTask() {
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ id: Date.now(), text, done: false });
+      input.value = '';
+      render();
+    }
+
+    document.getElementById('add-btn').addEventListener('click', addTask);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+    list.addEventListener('click', e => {
+      const id = parseInt(e.target.dataset.id);
+      if (e.target.classList.contains('check-btn')) {
+        const t = tasks.find(t => t.id === id);
+        if (t) { t.done = !t.done; render(); }
+      }
+      if (e.target.classList.contains('del-btn')) {
+        tasks = tasks.filter(t => t.id !== id);
+        render();
+      }
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    document.getElementById('clear-btn').addEventListener('click', () => {
+      tasks = tasks.filter(t => !t.done);
+      render();
+    });
+
+    // Seed with a couple of example tasks
+    tasks = [
+      { id: 1, text: 'Study for Web Technologies practical', done: false },
+      { id: 2, text: 'Push portfolio to GitHub', done: false },
+      { id: 3, text: 'Complete cybersecurity lab exercise', done: true },
+    ];
+    render();
+  </script>
+</body>
+</html>
